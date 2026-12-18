@@ -1,7 +1,5 @@
 # O-UNC-103 Detection Pack
 
-Visibility: public
-
 Hunt and detection content for O-UNC-103, the cluster Okta Threat Intelligence described on December 17, 2026. O-UNC-103 uses agentic offensive frameworks (AOFs), including ARTEX, against Okta and Auth0 tenants. Its targets are US semiconductor firms, their suppliers, federal regulators, think tanks, telecoms and US and UK media.
 
 The attacks are identity attacks. The agents log in with credentials that were already stolen: service account passwords, static API tokens, session tokens and M2M client secrets. They then read more secrets, create users, reset MFA on admins and assign accounts to VPN, cloud and CI/CD apps. So almost everything here runs on the Okta System Log and Auth0 tenant logs. A small part runs on web, DNS and file data.
