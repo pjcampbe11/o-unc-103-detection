@@ -1,0 +1,4 @@
+`comment("O-UNC-103: new Okta API tokens. Every new token should match a change ticket.")`
+index=okta sourcetype="OktaIM2:log" eventType="system.api_token.create"
+| table _time actor.alternateId target{}.displayName client.ipAddress securityContext.asNumber securityContext.asOrg client.userAgent.rawUserAgent outcome.result
+| sort - _time

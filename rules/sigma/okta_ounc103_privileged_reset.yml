@@ -1,0 +1,30 @@
+title: O-UNC-103 Okta Password or MFA Factor Reset
+id: b546734c-e33b-46b8-8b59-9b3be79d9344
+status: experimental
+description: |
+    Password reset or MFA factor reset/deactivation in Okta. Okta reported
+    O-UNC-103 resetting passwords and MFA on privileged accounts. This rule fires
+    on every reset; the SIEM queries in queries/ join the target against an
+    admin watchlist so only privileged targets page someone.
+references:
+    - https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/
+author: o-unc-103-detection contributors
+date: 2026-12-18
+tags:
+    - attack.persistence
+    - attack.t1098
+    - attack.defense-evasion
+    - attack.t1556.006
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        eventtype:
+            - user.mfa.factor.reset_all
+            - user.mfa.factor.deactivate
+            - user.account.reset_password
+    condition: selection
+falsepositives:
+    - Help desk resets after a lost phone
+level: low

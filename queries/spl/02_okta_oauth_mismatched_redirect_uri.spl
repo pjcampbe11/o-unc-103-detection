@@ -1,0 +1,8 @@
+`comment("O-UNC-103: token grants refused for a mismatched redirect_uri, rolled up per source IP.
+ Many clients or many failures from one IP is probing; one failure is usually a developer.")`
+index=okta sourcetype="OktaIM2:log" eventType="app.oauth2.token.grant" outcome.result="FAILURE" outcome.reason="mismatched_redirect_uri"
+| stats count dc(target{}.alternateId) AS clients values(target{}.displayName) AS client_names
+        values(securityContext.asOrg) AS as_org values(securityContext.asNumber) AS asn
+        min(_time) AS first max(_time) AS last BY client.ipAddress
+| convert ctime(first) ctime(last)
+| sort - clients - count

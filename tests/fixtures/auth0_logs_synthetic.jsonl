@@ -1,0 +1,14 @@
+{"log_id": "90000ss", "data": {"date": "2026-12-10T14:00:00.000Z", "type": "ss", "ip": "203.0.113.10", "user_name": "zzz77@mail.tm", "client_name": "Customer Portal"}}
+{"log_id": "90003ss", "data": {"date": "2026-12-10T14:00:03.000Z", "type": "ss", "ip": "203.0.113.10", "user_name": "i9@mail.tm", "client_name": "Customer Portal"}}
+{"log_id": "90006fs", "data": {"date": "2026-12-10T14:00:06.000Z", "type": "fs", "ip": "203.0.113.10", "user_name": "qa-pentest@example.org", "client_name": "Customer Portal"}}
+{"log_id": "90009ss", "data": {"date": "2026-12-10T14:00:09.000Z", "type": "ss", "ip": "203.0.113.10", "user_name": "real.customer@example.com", "client_name": "Customer Portal"}}
+{"log_id": "9000129600mgmt_api_read", "data": {"date": "2026-12-12T02:00:00.000Z", "type": "mgmt_api_read", "ip": "203.0.113.77", "client_name": "Deploy Pipeline", "description": "Get client"}}
+{"log_id": "9000129660seccft", "data": {"date": "2026-12-12T02:01:00.000Z", "type": "seccft", "ip": "203.0.113.77", "client_id": "M2MCLIENT0", "client_name": "Service 0"}}
+{"log_id": "9000129661feccft", "data": {"date": "2026-12-12T02:01:01.000Z", "type": "feccft", "ip": "203.0.113.77", "client_id": "M2MCLIENT1", "client_name": "Service 1"}}
+{"log_id": "9000129662seccft", "data": {"date": "2026-12-12T02:01:02.000Z", "type": "seccft", "ip": "203.0.113.77", "client_id": "M2MCLIENT2", "client_name": "Service 2"}}
+{"log_id": "9000129663feccft", "data": {"date": "2026-12-12T02:01:03.000Z", "type": "feccft", "ip": "203.0.113.77", "client_id": "M2MCLIENT3", "client_name": "Service 3"}}
+{"log_id": "9000129664seccft", "data": {"date": "2026-12-12T02:01:04.000Z", "type": "seccft", "ip": "203.0.113.77", "client_id": "M2MCLIENT4", "client_name": "Service 4"}}
+{"log_id": "9000129665feccft", "data": {"date": "2026-12-12T02:01:05.000Z", "type": "feccft", "ip": "203.0.113.77", "client_id": "M2MCLIENT5", "client_name": "Service 5"}}
+{"log_id": "9000129700sapi", "data": {"date": "2026-12-12T02:01:40.000Z", "type": "sapi", "ip": "203.0.113.77", "details": {"request": {"method": "post", "path": "/api/v2/users"}}, "description": "Create a User"}}
+{"log_id": "9000129710sapi", "data": {"date": "2026-12-12T02:01:50.000Z", "type": "sapi", "ip": "203.0.113.77", "details": {"request": {"method": "delete", "path": "/api/v2/users/auth0|abc123/authenticators"}}, "description": "Delete authenticators"}}
+{"log_id": "9000130100sapi", "data": {"date": "2026-12-12T02:08:20.000Z", "type": "sapi", "ip": "192.0.2.80", "details": {"request": {"method": "patch", "path": "/api/v2/clients/abc"}}, "description": "Update a client"}}

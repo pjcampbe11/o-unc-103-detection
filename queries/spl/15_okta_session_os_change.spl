@@ -1,0 +1,8 @@
+`comment("O-UNC-103: one Okta session (externalSessionId) seen with two or more operating systems within 60 seconds.
+ A stolen session cookie replayed from another machine, or a tool rotating user agents.")`
+index=okta sourcetype="OktaIM2:log" authenticationContext.externalSessionId=* authenticationContext.externalSessionId!="unknown" client.userAgent.os=*
+| sort 0 _time
+| streamstats time_window=60s dc(client.userAgent.os) AS os_in_60s values(client.userAgent.os) AS os_list values(client.ipAddress) AS ips BY authenticationContext.externalSessionId
+| where os_in_60s>=2
+| stats min(_time) AS first values(os_list) AS operating_systems values(ips) AS ips values(actor.alternateId) AS users BY authenticationContext.externalSessionId
+| convert ctime(first)

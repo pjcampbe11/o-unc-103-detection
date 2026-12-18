@@ -1,0 +1,7 @@
+indicator,type,context,source,reported
+mail[.]tm,domain,"Disposable mail service the O-UNC-103 agent used to sign up for test accounts on target Okta/Auth0 tenants. Legitimate public service: a lookup from a corporate host is a lead, not proof.",Okta Threat Intelligence,2026-12-17
+AS152194,asn,"CTG Server Limited. Named by Okta as an ASN that sourced O-UNC-103 activity (December 2026 waves). Hosting provider: shared with unrelated customers.",Okta Threat Intelligence,2026-12-17
+AS47583,asn,"Hostinger Operations UAB. Named by Okta as an ASN that sourced O-UNC-103 activity. Large commercial hosting provider: expect benign traffic too.",Okta Threat Intelligence,2026-12-17
+zzz*@<disposable domain>,email_pattern,"Probe-style sign-up local part (zzz...) seen in O-UNC-103 test accounts. Only meaningful with a disposable domain.",Okta Threat Intelligence,2026-12-17
+i<digits>@<disposable domain>,email_pattern,"Probe-style sign-up local part (i followed by digits) seen in O-UNC-103 test accounts.",Okta Threat Intelligence,2026-12-17
+*pentest*@<disposable domain>,email_pattern,"Sign-up local part containing pentest, seen in O-UNC-103 test accounts.",Okta Threat Intelligence,2026-12-17

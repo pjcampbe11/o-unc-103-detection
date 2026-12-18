@@ -1,0 +1,22 @@
+// O-UNC-103: Auth0 sign-ups (ss success, fs failed) with a mail.tm address or a probe-style local part.
+// Platform : Microsoft Sentinel, Auth0Logs_CL (Auth0 Logs CCF connector)
+// VERIFY  : the Auth0Logs_CL column names. Microsoft does not publish this table's schema, so the first block maps the
+//           Auth0 log fields (type, ip, user_name, client_id, client_name, description, details) from whichever column
+//           your connector version uses. Run it alone first (| take 10) and fix the column names if they come back empty.
+let Auth0 = Auth0Logs_CL
+    | extend Raw = todynamic(column_ifexists("Data", dynamic(null)))
+    | extend A0Type     = coalesce(tostring(column_ifexists("LogType", "")), tostring(column_ifexists("EventType", "")), tostring(column_ifexists("type_s", "")), tostring(Raw.type)),
+             A0Ip       = coalesce(tostring(column_ifexists("Ip", "")), tostring(column_ifexists("ip_s", "")), tostring(Raw.ip)),
+             A0User     = tolower(coalesce(tostring(column_ifexists("UserName", "")), tostring(column_ifexists("user_name_s", "")), tostring(Raw.user_name))),
+             A0ClientId = coalesce(tostring(column_ifexists("ClientId", "")), tostring(column_ifexists("client_id_s", "")), tostring(Raw.client_id)),
+             A0Client   = coalesce(tostring(column_ifexists("ClientName", "")), tostring(column_ifexists("client_name_s", "")), tostring(Raw.client_name)),
+             A0Desc     = coalesce(tostring(column_ifexists("Description", "")), tostring(column_ifexists("description_s", "")), tostring(Raw.description)),
+             A0Details  = coalesce(todynamic(column_ifexists("Details", dynamic(null))), Raw.details);
+let DisposableDomains = dynamic(["mail.tm"]);
+Auth0
+| where A0Type in ("ss", "fs")
+| extend EmailDomain = tostring(split(A0User, "@")[1]), LocalPart = tostring(split(A0User, "@")[0])
+| extend Disposable = EmailDomain in (DisposableDomains), ProbeLocal = LocalPart matches regex @"^(zzz.*|i[0-9]+|.*pentest.*)$"
+| where Disposable or ProbeLocal
+| project TimeGenerated, A0Type, A0User, Disposable, ProbeLocal, A0Ip, A0Client, A0Desc
+| order by TimeGenerated desc

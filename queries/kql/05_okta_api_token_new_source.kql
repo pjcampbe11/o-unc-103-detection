@@ -1,0 +1,17 @@
+// O-UNC-103: an Okta API (SSWS) token used from an IP it has not used in the previous 30 days.
+// Platform : Microsoft Sentinel, OktaSystemLogs
+// VERIFY  : TransactionDetail.requestApiTokenId. Okta documents a RequestApiTokenId value in the System Log.
+// Okta only logs writes (POST/PUT/DELETE) made with a token, not GETs, so read-only abuse is invisible here.
+let baseline = OktaSystemLogs
+    | where TimeGenerated between (ago(31d) .. ago(1d))
+    | extend TokenId = tostring(TransactionDetail.requestApiTokenId)
+    | where isnotempty(TokenId)
+    | distinct TokenId, SrcIpAddr;
+OktaSystemLogs
+| where TimeGenerated > ago(1d)
+| extend TokenId = tostring(TransactionDetail.requestApiTokenId)
+| where isnotempty(TokenId)
+| join kind=leftanti baseline on TokenId, SrcIpAddr
+| summarize FirstSeen = min(TimeGenerated), Events = make_set(EventOriginalType), Count = count()
+            by TokenId, SrcIpAddr, SecurityContextAsNumber, SecurityContextAsOrg
+| order by FirstSeen desc

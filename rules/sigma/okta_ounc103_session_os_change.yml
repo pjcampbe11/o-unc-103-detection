@@ -1,0 +1,50 @@
+title: O-UNC-103 Okta Event With Session ID (base for OS-change correlation)
+id: 6f3d09cf-98a0-4828-9bc5-8b858bcff7d9
+status: experimental
+description: |
+    Base event for the session check: any Okta event carrying an external session
+    ID. Okta reported the same O-UNC-103 session showing up with different
+    operating systems seconds apart, which points to a stolen session cookie or a
+    tool that rotates user agents. The correlation fires when one session shows
+    two or more OS values within 60 seconds.
+references:
+    - https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/
+author: o-unc-103-detection contributors
+date: 2026-12-18
+tags:
+    - attack.defense-evasion
+    - attack.t1550.004
+    - attack.credential-access
+    - attack.t1539
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        authenticationcontext.externalsessionid|re: '.+'
+    filter_unknown:
+        authenticationcontext.externalsessionid: 'unknown'
+    condition: selection and not filter_unknown
+falsepositives:
+    - Normal activity
+level: informational
+---
+title: O-UNC-103 Okta Same Session Seen From Two Operating Systems Within 60 Seconds
+id: a7a88a12-c00a-4b10-8a5d-0872384a179f
+status: experimental
+description: A browser session does not change operating system. Two OS values inside a minute means the session cookie is in more than one place.
+author: o-unc-103-detection contributors
+date: 2026-12-18
+correlation:
+    type: value_count
+    rules:
+        - 6f3d09cf-98a0-4828-9bc5-8b858bcff7d9
+    group-by:
+        - authenticationcontext.externalsessionid
+    timespan: 60s
+    condition:
+        gte: 2
+        field: client.useragent.os
+falsepositives:
+    - User agent strings that report different OS names for the same device (some mobile apps vs. their web view)
+level: high

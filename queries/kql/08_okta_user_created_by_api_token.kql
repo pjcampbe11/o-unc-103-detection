@@ -1,0 +1,12 @@
+// O-UNC-103: users created by an API token rather than by a person or self-service registration.
+// Platform : Microsoft Sentinel, OktaSystemLogs
+// Your provisioning integrations show up here: list them once, then watch for anything new.
+OktaSystemLogs
+| where EventOriginalType == "user.lifecycle.create"
+| extend TokenId = tostring(TransactionDetail.requestApiTokenId)
+| where isnotempty(TokenId)
+| mv-expand Target = OriginalTarget
+| where tostring(Target.type) == "User"
+| summarize Created = count(), NewUsers = make_set(tostring(Target.alternateId), 100)
+            by TokenId, ActorUsername, SrcIpAddr, SecurityContextAsOrg
+| order by Created desc

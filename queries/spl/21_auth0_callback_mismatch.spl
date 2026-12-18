@@ -1,0 +1,6 @@
+`comment("O-UNC-103: Auth0 logins refused because the callback URL is not on the application's allowed list (redirect URI tampering).
+ VERIFY: Auth0 records this as a failed event whose description mentions the callback URL mismatch; check the exact wording in your tenant.")`
+index=auth0 (data.type="f" OR data.type="fcoa" OR data.type="feacft") data.description="*allowed callback*"
+| stats count dc(data.client_id) AS clients values(data.client_name) AS client_names min(_time) AS first max(_time) AS last BY data.ip
+| convert ctime(first) ctime(last)
+| sort - clients - count

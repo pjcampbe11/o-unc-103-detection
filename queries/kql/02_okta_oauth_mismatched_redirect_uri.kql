@@ -1,0 +1,12 @@
+// O-UNC-103: token grants refused for a mismatched redirect_uri, rolled up per source IP.
+// Platform : Microsoft Sentinel, OktaSystemLogs
+// Many clients or many failures from one IP is probing; one failure is usually a developer.
+OktaSystemLogs
+| where EventOriginalType == "app.oauth2.token.grant"
+| where OriginalOutcomeResult == "FAILURE" and EventOriginalResultDetails == "mismatched_redirect_uri"
+| mv-expand Target = OriginalTarget
+| summarize Failures = count(), Clients = dcount(tostring(Target.alternateId)),
+            ClientNames = make_set(tostring(Target.displayName), 50),
+            AsOrg = take_any(SecurityContextAsOrg), Asn = take_any(SecurityContextAsNumber),
+            FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated) by SrcIpAddr
+| order by Clients desc, Failures desc

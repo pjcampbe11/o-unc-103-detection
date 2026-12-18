@@ -1,0 +1,10 @@
+`comment("O-UNC-103: accounts created in the last 7 days that try to reach a VPN-type app, assigned or not. The advisory notes interest in VPN apps.")`
+index=okta sourcetype="OktaIM2:log" earliest=-7d (eventType="user.lifecycle.create" OR eventType="app.generic.unauth_app_access_attempt" OR eventType="user.authentication.sso")
+| eval new_user=if(eventType="user.lifecycle.create", mvindex('target{}.alternateId', 0), null())
+| eval app=if(eventType!="user.lifecycle.create", mvindex('target{}.displayName', mvfind('target{}.type', "^AppInstance$")), null())
+| eval who=coalesce(new_user, 'actor.alternateId')
+| stats values(eval(if(eventType="user.lifecycle.create", _time, null()))) AS created
+        values(eval(if(match(app, "(?i)vpn|globalprotect|anyconnect|pulse|ivanti|forti|zscaler|netskope|openvpn|wireguard"), app, null()))) AS vpn_apps
+        values(eventType) AS events values(client.ipAddress) AS ips BY who
+| where isnotnull(created) AND isnotnull(vpn_apps)
+| convert ctime(created)

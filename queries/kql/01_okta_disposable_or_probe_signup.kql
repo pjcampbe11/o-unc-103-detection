@@ -1,0 +1,16 @@
+// O-UNC-103: new Okta users with a mail.tm address or a probe-style local part (zzz..., i<digits>, ...pentest...).
+// Platform : Microsoft Sentinel, OktaSystemLogs
+// Add the other domains mail.tm rotates through to DisposableDomains (scripts/update_mailtm_domains.py prints them).
+let DisposableDomains = dynamic(["mail.tm"]);
+OktaSystemLogs
+| where EventOriginalType == "user.lifecycle.create"
+| mv-expand Target = OriginalTarget
+| where tostring(Target.type) == "User"
+| extend NewUser = tolower(tostring(Target.alternateId))
+| extend EmailDomain = tostring(split(NewUser, "@")[1]), LocalPart = tostring(split(NewUser, "@")[0])
+| extend Disposable = EmailDomain in (DisposableDomains),
+         ProbeLocal = LocalPart matches regex @"^(zzz.*|i[0-9]+|.*pentest.*)$"
+| where Disposable or ProbeLocal
+| project TimeGenerated, NewUser, EmailDomain, Disposable, ProbeLocal, ActorUsername, ActorUserType,
+          SrcIpAddr, SecurityContextAsNumber, SecurityContextAsOrg, HttpUserAgent
+| order by TimeGenerated desc

@@ -1,0 +1,16 @@
+// O-UNC-103: password or MFA resets on accounts in your admin watchlist, or done with an API token.
+// Platform : Microsoft Sentinel, OktaSystemLogs
+// Create a Sentinel watchlist with alias OUNC103Admins and a column named user (Okta login). Without it,
+// the AdminUsers set is empty and only API-token resets are returned.
+let AdminUsers = toscalar(
+    union isfuzzy=true (_GetWatchlist("OUNC103Admins") | project user = tolower(tostring(column_ifexists("user", "")))),
+                       (print user = "")
+    | where isnotempty(user) | summarize make_set(user));
+OktaSystemLogs
+| where EventOriginalType in ("user.mfa.factor.reset_all", "user.mfa.factor.deactivate", "user.account.reset_password")
+| mv-expand Target = OriginalTarget
+| where tostring(Target.type) == "User"
+| extend TargetUser = tolower(tostring(Target.alternateId)), ByApiToken = isnotempty(tostring(TransactionDetail.requestApiTokenId))
+| where set_has_element(AdminUsers, TargetUser) or ByApiToken
+| project TimeGenerated, EventOriginalType, TargetUser, ActorUsername, ByApiToken, SrcIpAddr, SecurityContextAsOrg, OriginalOutcomeResult
+| order by TimeGenerated desc

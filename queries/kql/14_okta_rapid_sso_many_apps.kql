@@ -1,0 +1,9 @@
+// O-UNC-103: one user completing IdP-initiated SSO into 10+ apps in a minute (Okta's rapid_application_access logic).
+// Platform : Microsoft Sentinel, OktaSystemLogs
+OktaSystemLogs
+| where EventOriginalType == "user.authentication.sso" and OriginalOutcomeResult == "SUCCESS"
+| where tostring(DebugData.initiationType) == "IDP_INITIATED"
+| mv-apply T = OriginalTarget on (where tostring(T.type) == "AppInstance" | extend App = tostring(T.displayName))
+| summarize Apps = dcount(App), AppList = make_set(App, 50), Ips = make_set(SrcIpAddr) by ActorUserId, ActorUsername, Bin = bin(TimeGenerated, 1m)
+| where Apps >= 10
+| order by Apps desc

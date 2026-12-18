@@ -1,0 +1,7 @@
+`comment("O-UNC-103: one user trying 10+ apps they are not assigned to within a minute (machine-speed app-not-assigned failures).")`
+index=okta sourcetype="OktaIM2:log" eventType="app.generic.unauth_app_access_attempt"
+| eval app=mvindex('target{}.displayName', mvfind('target{}.type', "^AppInstance$"))
+| bin _time span=1m
+| stats dc(app) AS apps values(app) AS app_list count values(client.ipAddress) AS ips values(securityContext.asOrg) AS as_org BY _time actor.alternateId
+| where apps>=10
+| sort - apps

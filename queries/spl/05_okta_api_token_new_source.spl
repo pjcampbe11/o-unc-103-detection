@@ -1,0 +1,9 @@
+`comment("O-UNC-103: an Okta API (SSWS) token used from an IP or ASN it has not used in the previous 30 days.
+ VERIFY: the token ID field. Okta documents a RequestApiTokenId value in the System Log; in the Splunk add-on it usually lands
+ as transaction.detail.requestApiTokenId. Okta only logs writes (POST/PUT/DELETE) made with a token, not GETs.")`
+index=okta sourcetype="OktaIM2:log" earliest=-31d transaction.detail.requestApiTokenId=*
+| eval token='transaction.detail.requestApiTokenId'
+| stats min(_time) AS first_seen values(eventType) AS events BY token client.ipAddress securityContext.asNumber securityContext.asOrg
+| where first_seen>=relative_time(now(), "-1d")
+| convert ctime(first_seen)
+| sort - first_seen

@@ -1,0 +1,46 @@
+title: O-UNC-103 Okta Burst of Unauthorized App Access Attempts
+id: 245cef1f-1b53-4024-a3d3-cb29a3369674
+status: experimental
+description: |
+    Base event for the burst: a user tried to open an app they are not assigned
+    to. Okta reported O-UNC-103 hitting many apps with app-not-assigned failures
+    at machine speed. The correlation below fires on 10 or more distinct apps by
+    one user inside one minute.
+references:
+    - https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/
+author: o-unc-103-detection contributors
+date: 2026-12-18
+tags:
+    - attack.discovery
+    - attack.t1538
+    - attack.t1526
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        eventtype: app.generic.unauth_app_access_attempt
+    condition: selection
+falsepositives:
+    - A user clicking old bookmarks after losing access
+level: informational
+---
+title: O-UNC-103 Okta Unauthorized App Access to Many Apps in One Minute
+id: 4a221159-3b9a-45b5-84b5-039bc0deccad
+status: experimental
+description: One user, ten or more different apps they are not assigned to, within one minute. People do not click that fast.
+author: o-unc-103-detection contributors
+date: 2026-12-18
+correlation:
+    type: value_count
+    rules:
+        - 245cef1f-1b53-4024-a3d3-cb29a3369674
+    group-by:
+        - actor.alternateid
+    timespan: 1m
+    condition:
+        gte: 10
+        field: target.displayname
+falsepositives:
+    - Automated portal health checks running as a user
+level: high

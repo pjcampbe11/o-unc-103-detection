@@ -1,0 +1,7 @@
+`comment("O-UNC-103: one user completing IdP-initiated SSO into 10+ apps in a minute. Same logic as Okta's rapid_application_access detection.")`
+index=okta sourcetype="OktaIM2:log" eventType="user.authentication.sso" outcome.result="SUCCESS" debugContext.debugData.initiationType="IDP_INITIATED"
+| eval app=mvindex('target{}.displayName', mvfind('target{}.type', "^AppInstance$"))
+| bin _time span=1m
+| stats dc(app) AS apps values(app) AS app_list values(client.ipAddress) AS ips BY _time actor.id actor.alternateId
+| where apps>=10
+| sort - apps

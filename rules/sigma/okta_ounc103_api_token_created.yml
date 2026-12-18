@@ -1,0 +1,23 @@
+title: O-UNC-103 Okta API Token Created
+id: 120f15e6-2776-4ee0-848b-74a11a1f3e44
+status: experimental
+description: |
+    A new Okta API (SSWS) token was created. O-UNC-103 used static API tokens; a
+    new token gives an intruder access that survives password and MFA resets.
+references:
+    - https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/
+author: o-unc-103-detection contributors
+date: 2026-12-18
+tags:
+    - attack.persistence
+    - attack.t1098.001
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        eventtype: system.api_token.create
+    condition: selection
+falsepositives:
+    - Admins creating tokens for a new integration (SIEM collector, provisioning tool)
+level: medium

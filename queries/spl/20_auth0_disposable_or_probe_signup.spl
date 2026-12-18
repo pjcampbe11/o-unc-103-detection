@@ -1,0 +1,9 @@
+`comment("O-UNC-103: Auth0 sign-ups (ss success, fs failed) with a mail.tm address or a probe-style local part.
+ Field names assume the Auth0 Splunk app (data.*). If your logs are flat, drop the data. prefix.")`
+index=auth0 (data.type="ss" OR data.type="fs")
+| eval email=lower('data.user_name'), email_domain=mvindex(split(email, "@"), 1), local_part=mvindex(split(email, "@"), 0)
+| lookup ounc103_disposable_domains.csv domain AS email_domain OUTPUT is_disposable
+| eval probe_local=if(match(local_part, "^(zzz.*|i[0-9]+|.*pentest.*)$"), "yes", "no")
+| where is_disposable="true" OR probe_local="yes"
+| table _time data.type email is_disposable probe_local data.ip data.client_name data.connection data.user_agent data.description
+| sort - _time

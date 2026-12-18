@@ -1,0 +1,9 @@
+`comment("O-UNC-103: OAuth probing. Counts failed token grants, scope denials and redirect mismatches per source IP in 10-minute buckets.
+ Fires when one IP touches 5+ clients or fails 20+ times in a bucket. Thresholds are a starting point; tune to your tenant.")`
+index=okta sourcetype="OktaIM2:log"
+    (eventType="app.oauth2.as.authorize.scope_denied" OR ((eventType="app.oauth2.token.grant*" OR eventType="app.oauth2.as.token.grant*") outcome.result="FAILURE"))
+| bin _time span=10m
+| stats count dc(target{}.alternateId) AS clients values(eventType) AS event_types values(outcome.reason) AS reasons
+        values(securityContext.asOrg) AS as_org BY _time client.ipAddress
+| where clients>=5 OR count>=20
+| sort - clients

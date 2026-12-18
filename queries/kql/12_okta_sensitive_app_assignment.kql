@@ -1,0 +1,11 @@
+// O-UNC-103: users added to VPN, cloud console, source/CI or data apps; flags API-token and reported-ASN sources.
+// Platform : Microsoft Sentinel, OktaSystemLogs
+OktaSystemLogs
+| where EventOriginalType == "application.user_membership.add"
+| mv-apply T = OriginalTarget on (where tostring(T.type) == "AppInstance" | extend App = tostring(T.displayName))
+| mv-apply U = OriginalTarget on (where tostring(U.type) == "User" | extend AssignedUser = tostring(U.alternateId))
+| where App matches regex @"(?i)(vpn|globalprotect|anyconnect|pulse|ivanti|forti|zscaler|netskope|openvpn|wireguard|aws|azure|google cloud|github|gitlab|jenkins|snowflake|databricks)"
+| extend ByApiToken = isnotempty(tostring(TransactionDetail.requestApiTokenId)),
+         ReportedAsn = SecurityContextAsNumber in (152194, 47583)
+| project TimeGenerated, App, AssignedUser, ActorUsername, ByApiToken, SrcIpAddr, SecurityContextAsOrg, ReportedAsn
+| order by TimeGenerated desc

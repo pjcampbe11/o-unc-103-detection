@@ -1,0 +1,10 @@
+// O-UNC-103: anything in Okta from AS152194 (CTG Server Limited) or AS47583 (Hostinger Operations UAB).
+// Platform : Microsoft Sentinel, OktaSystemLogs
+// Hosting ASNs: expect a few VPN users. Pivot on the IPs, not the ASN.
+OktaSystemLogs
+| where SecurityContextAsNumber in (152194, 47583)
+| summarize Events = count(), EventTypes = make_set(EventOriginalType), Actors = dcount(ActorUsername),
+            ActorList = make_set(ActorUsername, 50), Results = make_set(OriginalOutcomeResult),
+            FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated)
+            by SrcIpAddr, SecurityContextAsNumber, SecurityContextAsOrg
+| order by Events desc

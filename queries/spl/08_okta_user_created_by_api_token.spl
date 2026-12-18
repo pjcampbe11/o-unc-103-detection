@@ -1,0 +1,6 @@
+`comment("O-UNC-103: users created by an API token rather than by a person in the Admin Console or by self-service registration.
+ Your provisioning integrations will show up here: list them once, then look for anything new.")`
+index=okta sourcetype="OktaIM2:log" eventType="user.lifecycle.create" transaction.detail.requestApiTokenId=*
+| eval new_user=mvindex('target{}.alternateId', 0)
+| stats count values(new_user) AS new_users BY transaction.detail.requestApiTokenId actor.alternateId client.ipAddress securityContext.asOrg
+| sort - count

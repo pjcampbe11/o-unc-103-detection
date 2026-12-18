@@ -1,0 +1,9 @@
+`comment("O-UNC-103: password or MFA resets whose target is on your admin watchlist (lookup ounc103_admin_watchlist.csv, column user).
+ Fill the watchlist from your Okta admin role report. Without it, drop the lookup and review every reset by an API token.")`
+index=okta sourcetype="OktaIM2:log" (eventType="user.mfa.factor.reset_all" OR eventType="user.mfa.factor.deactivate" OR eventType="user.account.reset_password")
+| eval target_user=mvindex('target{}.alternateId', mvfind('target{}.type', "^User$"))
+| lookup ounc103_admin_watchlist.csv user AS target_user OUTPUT role
+| eval by_api_token=if(isnotnull('transaction.detail.requestApiTokenId'), "yes", "no")
+| where isnotnull(role) OR by_api_token="yes"
+| table _time eventType target_user role actor.alternateId by_api_token client.ipAddress securityContext.asOrg outcome.result
+| sort - _time

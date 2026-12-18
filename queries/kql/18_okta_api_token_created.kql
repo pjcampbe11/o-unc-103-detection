@@ -1,0 +1,7 @@
+// O-UNC-103: new Okta API tokens. Every new token should match a change ticket.
+// Platform : Microsoft Sentinel, OktaSystemLogs
+OktaSystemLogs
+| where EventOriginalType == "system.api_token.create"
+| project TimeGenerated, ActorUsername, Target = OriginalTarget, SrcIpAddr, SecurityContextAsNumber, SecurityContextAsOrg,
+          HttpUserAgent, OriginalOutcomeResult
+| order by TimeGenerated desc

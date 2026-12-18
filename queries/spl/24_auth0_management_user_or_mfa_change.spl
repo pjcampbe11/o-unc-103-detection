@@ -1,0 +1,7 @@
+`comment("O-UNC-103: Management API writes (sapi) that create users or change passwords and MFA enrollments.
+ VERIFY: request path field (data.details.request.path) in your pipeline.")`
+index=auth0 data.type="sapi"
+| eval path='data.details.request.path', method=lower('data.details.request.method')
+| where (method="post" AND path="/api/v2/users") OR match(path, "(?i)^/api/v2/(users/[^/]+/(multifactor|authentication-methods|authenticators|recovery-code-regeneration)|tickets/password-change|guardian/enrollments)")
+| table _time method path data.ip data.client_name data.description
+| sort - _time

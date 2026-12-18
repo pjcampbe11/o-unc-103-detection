@@ -1,0 +1,47 @@
+title: O-UNC-103 Okta Authorization Request Denied for Scope
+id: 96ead45b-9058-4576-8f67-0a90a443171e
+status: experimental
+description: |
+    Base event: Okta denied a requested OAuth scope at the authorize endpoint.
+    O-UNC-103 probed OAuth clients for grants and scopes they should not get.
+    The correlation fires when one source IP is denied across five or more clients
+    in ten minutes.
+references:
+    - https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/
+author: o-unc-103-detection contributors
+date: 2026-12-18
+tags:
+    - attack.reconnaissance
+    - attack.t1595.002
+    - attack.credential-access
+    - attack.t1528
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        eventtype: app.oauth2.as.authorize.scope_denied
+    condition: selection
+falsepositives:
+    - Apps asking for scopes an admin has not granted yet
+level: low
+---
+title: O-UNC-103 Okta Scope Denied Across Many OAuth Clients From One IP
+id: 3d7b2380-695e-4a43-a637-f36e3a240322
+status: experimental
+description: One IP being refused scopes on five or more different OAuth clients in ten minutes looks like client-by-client probing.
+author: o-unc-103-detection contributors
+date: 2026-12-18
+correlation:
+    type: value_count
+    rules:
+        - 96ead45b-9058-4576-8f67-0a90a443171e
+    group-by:
+        - client.ipaddress
+    timespan: 10m
+    condition:
+        gte: 5
+        field: target.alternateid
+falsepositives:
+    - A shared egress IP in front of many developers
+level: medium

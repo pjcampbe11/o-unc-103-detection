@@ -1,0 +1,15 @@
+// O-UNC-103: accounts created in the last 7 days that then try to reach a VPN-type app, assigned or not.
+// Platform : Microsoft Sentinel, OktaSystemLogs
+let lookback = 7d;
+let NewUsers = OktaSystemLogs
+    | where TimeGenerated > ago(lookback) and EventOriginalType == "user.lifecycle.create"
+    | mv-apply U = OriginalTarget on (where tostring(U.type) == "User" | extend NewUser = tolower(tostring(U.alternateId)))
+    | summarize Created = min(TimeGenerated) by NewUser;
+OktaSystemLogs
+| where TimeGenerated > ago(lookback)
+| where EventOriginalType in ("app.generic.unauth_app_access_attempt", "user.authentication.sso")
+| mv-apply T = OriginalTarget on (where tostring(T.type) == "AppInstance" | extend App = tostring(T.displayName))
+| where App matches regex @"(?i)vpn|globalprotect|anyconnect|pulse|ivanti|forti|zscaler|netskope|openvpn|wireguard"
+| extend NewUser = tolower(ActorUsername)
+| join kind=inner NewUsers on NewUser
+| summarize Created = min(Created), VpnApps = make_set(App), Events = make_set(EventOriginalType), Ips = make_set(SrcIpAddr) by NewUser

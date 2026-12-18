@@ -1,0 +1,32 @@
+title: O-UNC-103 Okta OAuth Token Grant Failed on Mismatched Redirect URI
+id: 45d3d6dc-3665-48c1-8f5c-797762f0a595
+status: experimental
+description: |
+    Token grant that Okta refused because the redirect_uri did not match the one
+    registered for the client. Okta reported O-UNC-103 tampering with redirect
+    URIs while probing OAuth clients. Okta publishes the same logic in its
+    customer-detections repo. One failure is often a developer typo; many failures
+    from one IP or across many clients is the pattern to chase.
+references:
+    - https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/
+    - https://github.com/okta/customer-detections
+author: o-unc-103-detection contributors
+date: 2026-12-18
+tags:
+    - attack.credential-access
+    - attack.t1528
+    - attack.reconnaissance
+    - attack.t1595
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        eventtype: app.oauth2.token.grant
+        outcome.result: FAILURE
+        outcome.reason: mismatched_redirect_uri
+    condition: selection
+falsepositives:
+    - Developers testing a new app or a changed callback URL
+    - Misconfigured deployments after a domain change
+level: low

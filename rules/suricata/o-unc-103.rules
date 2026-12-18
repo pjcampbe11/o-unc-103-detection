@@ -1,0 +1,16 @@
+# O-UNC-103 Suricata rules. SID block 9103001-9103099.
+#
+# Okta reported O-UNC-103 probing JWT handling. These rules are our inference of
+# what that looks like against your own apps and APIs: a JWT whose header says
+# alg none. The strings are the base64url encodings of a header starting
+# {"alg":"none", {"alg": "none" and {"typ":"JWT","alg":"none".
+# The sensor has to see plaintext HTTP: put it behind TLS termination or on a
+# mirror of the load balancer's backend side.
+#
+# DNS and TLS SNI rules for mail.tm are not here: velociraptor-detection-stack
+# generates them from iocs/iocs.csv. If you run these rules on their own, see
+# docs/network.md for the two extra lines.
+
+alert http any any -> $HOME_NET any (msg:"O-UNC-103 unsigned JWT alg none in request URI (inferred)"; flow:established,to_server; http.uri; content:"eyJ"; pcre:"/eyJhbGciOiJub25lI|eyJhbGciOiAibm9uZSI|eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lI/"; classtype:attempted-user; sid:9103001; rev:1;)
+alert http any any -> $HOME_NET any (msg:"O-UNC-103 unsigned JWT alg none in Authorization header (inferred)"; flow:established,to_server; http.header; content:"Bearer eyJ"; nocase; pcre:"/Bearer\s+(eyJhbGciOiJub25lI|eyJhbGciOiAibm9uZSI|eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lI)/i"; classtype:attempted-user; sid:9103002; rev:1;)
+alert http any any -> $HOME_NET any (msg:"O-UNC-103 unsigned JWT alg none in cookie (inferred)"; flow:established,to_server; http.cookie; content:"eyJ"; pcre:"/eyJhbGciOiJub25lI|eyJhbGciOiAibm9uZSI|eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lI/"; classtype:attempted-user; sid:9103003; rev:1;)

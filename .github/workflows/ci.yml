@@ -1,0 +1,46 @@
+# CI for o-unc-103-detection. Everything here runs offline except the pip/apt
+# installs and the full Sigma tag check, which downloads ATT&CK data.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install test tools
+        run: pip install -r requirements-dev.txt
+
+      - name: Unit tests (hunter, patterns, YARA, repo contract, scripts)
+        run: python -m pytest -q
+
+      - name: Sigma rules are valid (all validators, ATT&CK tags included)
+        run: sigma check --fail-on-issues rules/sigma
+
+      - name: Sigma rules convert to Splunk with the field-mapping pipeline
+        run: |
+          sigma convert -t splunk -p pipelines/splunk_okta_auth0.yml rules/sigma/okta_*.yml rules/sigma/auth0_*.yml > /dev/null
+          sigma convert -t splunk --without-pipeline rules/sigma/web_*.yml rules/sigma/win_*.yml > /dev/null
+
+      - name: SPL and KQL regexes compile, brackets balance
+        run: python scripts/validate_queries.py
+
+      - name: Markdown links and anchors resolve
+        run: python scripts/check_docs.py
+
+      - name: Suricata accepts the rules
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q suricata
+          suricata -T -c /etc/suricata/suricata.yaml -S rules/suricata/o-unc-103.rules -l /tmp

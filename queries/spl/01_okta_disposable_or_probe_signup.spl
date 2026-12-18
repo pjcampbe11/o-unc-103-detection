@@ -1,0 +1,10 @@
+`comment("O-UNC-103: new Okta users with a mail.tm address or a probe-style local part (zzz..., i<digits>, ...pentest...).
+ Uses lookup ounc103_disposable_domains.csv so you can add the other domains mail.tm rotates through (scripts/update_mailtm_domains.py).")`
+index=okta sourcetype="OktaIM2:log" eventType="user.lifecycle.create"
+| eval new_user=mvindex('target{}.alternateId', 0)
+| eval email_domain=lower(mvindex(split(new_user, "@"), 1)), local_part=lower(mvindex(split(new_user, "@"), 0))
+| lookup ounc103_disposable_domains.csv domain AS email_domain OUTPUT is_disposable
+| eval probe_local=if(match(local_part, "^(zzz.*|i[0-9]+|.*pentest.*)$"), "yes", "no")
+| where is_disposable="true" OR probe_local="yes"
+| table _time new_user email_domain is_disposable probe_local actor.alternateId actor.type client.ipAddress securityContext.asNumber securityContext.asOrg client.userAgent.rawUserAgent
+| sort - _time

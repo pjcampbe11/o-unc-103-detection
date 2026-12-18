@@ -1,0 +1,29 @@
+title: O-UNC-103 Okta User Added to VPN or Other Sensitive App
+id: 696aa2b6-28ed-463a-aa24-7aa7a54469e2
+status: experimental
+description: |
+    A user was assigned to an app whose name looks like a VPN, cloud console,
+    source/CI or data platform. Okta reported O-UNC-103 changing app assignments
+    and showing interest in VPN apps. Tune the name list to your tenant; the
+    SIEM queries also check whether the actor is an API token.
+references:
+    - https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/
+author: o-unc-103-detection contributors
+date: 2026-12-18
+tags:
+    - attack.persistence
+    - attack.t1098
+    - attack.initial-access
+    - attack.t1133
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection_event:
+        eventtype: application.user_membership.add
+    selection_app:
+        target.displayname|re: '(?i)(vpn|globalprotect|anyconnect|pulse|ivanti|forti|zscaler|netskope|openvpn|wireguard|aws|azure|google cloud|github|gitlab|jenkins|snowflake|databricks)'
+    condition: selection_event and selection_app
+falsepositives:
+    - Normal joiner and role-change provisioning
+level: low

@@ -1,0 +1,27 @@
+title: O-UNC-103 DNS Lookup of mail.tm Disposable Mail Service
+id: 32397df5-2841-47ed-9a35-b67ad920207c
+status: experimental
+description: |
+    A host looked up mail.tm or its API. O-UNC-103 used mail.tm for throwaway
+    sign-ups. A lookup from a corporate host is unusual but not malicious by
+    itself: someone may be signing up for a newsletter. Useful on developer and
+    build hosts, where an agent framework could be running.
+references:
+    - https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/
+author: o-unc-103-detection contributors
+date: 2026-12-18
+tags:
+    - attack.resource-development
+    - attack.t1585.002
+logsource:
+    category: dns_query
+    product: windows
+detection:
+    selection_apex:
+        QueryName: 'mail.tm'
+    selection_sub:
+        QueryName|endswith: '.mail.tm'
+    condition: 1 of selection_*
+falsepositives:
+    - Users signing up for something with a throwaway address
+level: low

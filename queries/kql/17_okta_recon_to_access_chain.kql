@@ -1,0 +1,23 @@
+// O-UNC-103 early warning: an ASN (or IP when no ASN) that created a disposable or probe-style test account, then shows up
+// within 72 hours in sign-ins, OAuth grants or admin changes. Okta saw about a 36-hour gap between waves against one target.
+// Follow-on means a successful event by an account that is not itself a test account.
+// Platform : Microsoft Sentinel, OktaSystemLogs
+let lookback = 10d;
+let Base = OktaSystemLogs
+    | where TimeGenerated > ago(lookback)
+    | extend Key = iff(isnotnull(SecurityContextAsNumber), strcat("AS", tostring(SecurityContextAsNumber)), SrcIpAddr);
+let Recon = Base
+    | where EventOriginalType == "user.lifecycle.create"
+    | mv-apply U = OriginalTarget on (where tostring(U.type) == "User" | extend NewUser = tolower(tostring(U.alternateId)))
+    | where NewUser matches regex @"@mail\.tm$|^(zzz[^@]*|i[0-9]+|[^@]*pentest[^@]*)@"
+    | summarize ReconTime = min(TimeGenerated), TestAccounts = make_set(NewUser, 20) by Key;
+Base
+| where EventOriginalType matches regex @"^(user\.session\.start|user\.authentication\.sso|app\.oauth2\.|app\.generic\.unauth_app_access_attempt|application\.user_membership\.add|user\.mfa\.factor\.|user\.account\.reset_password|system\.api_token\.create)"
+| where OriginalOutcomeResult == "SUCCESS"
+| where not(tolower(ActorUsername) matches regex @"@mail\.tm$|^(zzz[^@]*|i[0-9]+|[^@]*pentest[^@]*)@")
+| join kind=inner Recon on Key
+| where TimeGenerated > ReconTime and TimeGenerated <= ReconTime + 72h
+| summarize ReconTime = min(ReconTime), FollowTime = min(TimeGenerated), TestAccounts = take_any(TestAccounts),
+            FollowEvents = make_set(EventOriginalType), Ips = make_set(SrcIpAddr), Actors = make_set(ActorUsername, 50) by Key
+| extend GapHours = round((FollowTime - ReconTime) / 1h, 1)
+| order by GapHours asc

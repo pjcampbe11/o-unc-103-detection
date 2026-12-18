@@ -1,0 +1,9 @@
+# Test and lint tools, pinned to the versions the repo was tested with.
+# None of these are needed to use the rules or queries.
+pytest==9.2.0
+PyYAML==6.0.5
+regex==2026.12.10
+yara-python==4.5.4
+sigma-cli==4.2.0
+pySigma==2.5.0
+pysigma-backend-splunk==3.3.0

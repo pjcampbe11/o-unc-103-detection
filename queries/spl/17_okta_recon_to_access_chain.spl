@@ -1,0 +1,16 @@
+`comment("O-UNC-103: early warning. An IP or ASN that created a disposable or probe-style test account, then shows up within 72 hours
+ in sign-ins, OAuth grants or admin changes for a different account. Okta saw roughly a 36-hour gap between the recon wave and the
+ next wave against the same target.
+ Follow-on means a successful event by an account that is not itself a test account, so the failed probing in the recon wave does not count.")`
+index=okta sourcetype="OktaIM2:log" earliest=-10d
+| eval new_user=if(eventType="user.lifecycle.create", lower(mvindex('target{}.alternateId', 0)), null())
+| eval is_recon=if(isnotnull(new_user) AND match(new_user, "@mail\.tm$|^(zzz[^@]*|i[0-9]+|[^@]*pentest[^@]*)@"), 1, 0)
+| eval is_follow=if(match(eventType, "^(user\.session\.start|user\.authentication\.sso|app\.oauth2\.|app\.generic\.unauth_app_access_attempt|application\.user_membership\.add|user\.mfa\.factor\.|user\.account\.reset_password|system\.api_token\.create)") AND 'outcome.result'="SUCCESS" AND NOT match(lower('actor.alternateId'), "@mail\.tm$|^(zzz[^@]*|i[0-9]+|[^@]*pentest[^@]*)@"), 1, 0)
+| eval key=coalesce('securityContext.asNumber', 'client.ipAddress')
+| stats min(eval(if(is_recon=1, _time, null()))) AS recon_time values(eval(if(is_recon=1, new_user, null()))) AS test_accounts
+        min(eval(if(is_follow=1 AND is_recon=0, _time, null()))) AS follow_time
+        values(eval(if(is_follow=1, eventType, null()))) AS follow_events values(client.ipAddress) AS ips BY key
+| where isnotnull(recon_time) AND isnotnull(follow_time) AND follow_time>recon_time AND follow_time-recon_time<=259200
+| eval gap_hours=round((follow_time-recon_time)/3600, 1)
+| convert ctime(recon_time) ctime(follow_time)
+| sort gap_hours

@@ -1,0 +1,6 @@
+app_pattern,category,why
+(?i)vpn|globalprotect|anyconnect|pulse|ivanti|fortinet|forticlient|zscaler|netskope|cloudflare access|openvpn|wireguard|palo alto,vpn,"O-UNC-103 showed interest in VPN applications (advisory)"
+(?i)aws|amazon web services|azure portal|google cloud|gcp,cloud_console,"Assumed high value; not named in the advisory"
+(?i)github|gitlab|bitbucket|jenkins|circleci|argo|terraform,source_ci,"Assumed high value; not named in the advisory"
+(?i)snowflake|databricks|bigquery|redshift|mongodb atlas,data,"Assumed high value; not named in the advisory"
+(?i)okta admin|okta dashboard admin|auth0 dashboard,identity_admin,"Assumed high value; not named in the advisory"

@@ -1,0 +1,35 @@
+title: O-UNC-103 Auth0 Sign-Up With Disposable or Probe-Style Email
+id: 934032db-5b37-4312-a517-6db07402fd81
+status: experimental
+description: |
+    Auth0 signup (log type ss = success, fs = failed) where the email is on
+    mail.tm or has a probe-style local part (zzz..., i<digits>, ...pentest...).
+    Okta reported O-UNC-103 creating test accounts this way on Auth0 tenants.
+    Field names follow the Auth0 log event schema; check them against how your
+    log stream lands (some pipelines nest them under data.).
+references:
+    - https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/
+    - https://github.com/auth0/auth0-customer-detections
+author: o-unc-103-detection contributors
+date: 2026-12-18
+tags:
+    - attack.resource-development
+    - attack.t1585
+    - attack.persistence
+    - attack.t1136.003
+logsource:
+    product: auth0
+    service: auth0
+detection:
+    selection_type:
+        type:
+            - ss
+            - fs
+    selection_disposable:
+        user_name|endswith: '@mail.tm'
+    selection_probe:
+        user_name|re: '(?i)^(zzz[^@]*|i[0-9]+|[^@]*pentest[^@]*)@'
+    condition: selection_type and (selection_disposable or selection_probe)
+falsepositives:
+    - Consumers who use disposable mail on a public sign-up page
+level: medium

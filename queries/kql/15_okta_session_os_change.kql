@@ -1,0 +1,10 @@
+// O-UNC-103: one Okta session seen with two or more operating systems within 60 seconds.
+// Platform : Microsoft Sentinel, OktaSystemLogs
+// VERIFY  : the session column (AuthenticationContextExternalSessionId on the CCF table; ActorSessionId on older parsers).
+OktaSystemLogs
+| extend SessionId = coalesce(tostring(column_ifexists("AuthenticationContextExternalSessionId", "")), tostring(column_ifexists("ActorSessionId", "")))
+| where isnotempty(SessionId) and SessionId != "unknown" and isnotempty(SrcDvcOs)
+| summarize OperatingSystems = make_set(SrcDvcOs), OsCount = dcount(SrcDvcOs), Ips = make_set(SrcIpAddr),
+            Users = make_set(ActorUsername) by SessionId, Bin = bin(TimeGenerated, 60s)
+| where OsCount >= 2
+| order by Bin desc

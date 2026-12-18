@@ -1,0 +1,30 @@
+// O-UNC-103 triage: sort every Okta event from the last 7 days into the stages Okta described, per source IP.
+// Platform : Microsoft Sentinel, OktaSystemLogs table (Okta Single Sign-On solution, CCF connector)
+// Stages   : signup (test accounts), probe (OAuth/redirect/scope failures), secret (client secret reads, API token
+//            creation), access (sessions, SSO, unauthorized app attempts), change (user creation, resets, app assignment)
+// An IP with three or more stages, or an IP in AS152194/AS47583 with two or more, is worth a human.
+let lookback = 7d;
+let reportedAsns = dynamic([152194, 47583]);
+OktaSystemLogs
+| where TimeGenerated > ago(lookback)
+| extend TargetIds = tostring(OriginalTarget)
+| extend Stage = case(
+    EventOriginalType == "user.lifecycle.create"
+        and (TargetIds matches regex @"(?i)@mail\.tm\b"
+             or TargetIds matches regex @"(?i)""(zzz[^@""]*|i[0-9]+|[^@""]*pentest[^@""]*)@"), "signup",
+    EventOriginalType == "app.oauth2.token.grant" and EventOriginalResultDetails == "mismatched_redirect_uri", "probe",
+    EventOriginalType == "app.oauth2.as.authorize.scope_denied", "probe",
+    EventOriginalType matches regex @"^app\.oauth2\.(as\.)?token\." and OriginalOutcomeResult == "FAILURE", "probe",
+    EventOriginalType in ("app.oauth2.client.read_client_secret", "system.api_token.create"), "secret",
+    EventOriginalType in ("app.generic.unauth_app_access_attempt", "user.session.start", "user.authentication.sso"), "access",
+    EventOriginalType in ("user.lifecycle.create", "application.user_membership.add", "user.mfa.factor.reset_all",
+                          "user.mfa.factor.deactivate", "user.account.reset_password"), "change",
+    "")
+| where isnotempty(Stage)
+| summarize Stages = dcount(Stage), StageList = make_set(Stage), EventTypes = make_set(EventOriginalType, 50),
+            Actors = make_set(ActorUsername, 50), AsOrg = take_any(SecurityContextAsOrg),
+            Asn = take_any(SecurityContextAsNumber), Events = count(),
+            FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated) by SrcIpAddr
+| extend ReportedAsn = Asn in (reportedAsns)
+| where Stages >= 3 or (ReportedAsn and Stages >= 2)
+| order by Stages desc, Events desc

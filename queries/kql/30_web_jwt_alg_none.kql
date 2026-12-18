@@ -1,0 +1,11 @@
+// O-UNC-103 (inferred): unsigned JWTs (alg none) sent to your own web apps and APIs in the query string.
+// Platform : Microsoft Sentinel, W3CIISLog (IIS) and AppServiceHTTPLogs (Azure App Service). Add your WAF table if you have one.
+// The advisory says the agent probed JWT handling but gives no samples; these are base64url prefixes of a header with alg none.
+// has/has_any match whole terms only, and these strings are the start of a longer token, so this uses a regex.
+let AlgNone = @"eyJhbGciOiJub25lI|eyJhbGciOiAibm9uZSI|eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lI";
+union isfuzzy=true
+    (W3CIISLog | project TimeGenerated, SrcIp = cIP, Host = sSiteName, Path = csUriStem, Query = csUriQuery, UserAgent = csUserAgent),
+    (AppServiceHTTPLogs | project TimeGenerated, SrcIp = CIp, Host = CsHost, Path = CsUriStem, Query = CsUriQuery, UserAgent = UserAgent)
+| where Query matches regex AlgNone
+| summarize Requests = count(), Paths = make_set(Path, 20), FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated) by SrcIp, UserAgent, Host
+| order by Requests desc

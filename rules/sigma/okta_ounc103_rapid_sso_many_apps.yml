@@ -1,0 +1,47 @@
+title: O-UNC-103 Okta IdP-Initiated SSO Event
+id: b06d96d2-5271-4e4e-95ad-d8f332348878
+status: experimental
+description: |
+    Base event: a successful IdP-initiated SSO into an app. Okta's own
+    rapid_application_access detection counts these per user per minute; the
+    correlation below does the same (10 or more distinct apps in a minute).
+references:
+    - https://github.com/okta/customer-detections
+    - https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/
+author: o-unc-103-detection contributors
+date: 2026-12-18
+tags:
+    - attack.discovery
+    - attack.t1538
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        eventtype: user.authentication.sso
+        outcome.result: SUCCESS
+        debugcontext.debugdata.initiationtype: IDP_INITIATED
+    condition: selection
+falsepositives:
+    - Normal SSO
+level: informational
+---
+title: O-UNC-103 Okta One User Opens Ten or More Apps in One Minute
+id: 525b54a1-b117-4b40-95aa-8a16ed22903e
+status: experimental
+description: Machine-speed app hopping after a session is taken over or a test account is created.
+author: o-unc-103-detection contributors
+date: 2026-12-18
+correlation:
+    type: value_count
+    rules:
+        - b06d96d2-5271-4e4e-95ad-d8f332348878
+    group-by:
+        - actor.alternateid
+    timespan: 1m
+    condition:
+        gte: 10
+        field: target.displayname
+falsepositives:
+    - Browser extensions or portals that pre-load many apps
+level: high

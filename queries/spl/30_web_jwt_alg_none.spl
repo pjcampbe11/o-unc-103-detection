@@ -1,0 +1,7 @@
+`comment("O-UNC-103 (inferred): unsigned JWTs (alg none) sent to your own web apps and APIs, in the query string or any logged header.
+ The advisory says the agent probed JWT handling but gives no samples; these are base64url prefixes of a header with alg none.
+ Change the index/sourcetype to your web, proxy or WAF logs.")`
+index=web ("eyJhbGciOiJub25lI" OR "eyJhbGciOiAibm9uZSI" OR "eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lI")
+| stats count values(uri_path) AS paths min(_time) AS first max(_time) AS last BY src_ip http_user_agent
+| convert ctime(first) ctime(last)
+| sort - count

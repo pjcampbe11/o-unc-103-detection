@@ -1,0 +1,12 @@
+// O-UNC-103: OAuth probing. Failed token grants, scope denials and redirect mismatches per source IP in 10-minute bins.
+// Platform : Microsoft Sentinel, OktaSystemLogs
+// Fires when one IP touches 5+ clients or fails 20+ times in a bin. Thresholds are a starting point.
+OktaSystemLogs
+| where EventOriginalType == "app.oauth2.as.authorize.scope_denied"
+    or (EventOriginalType matches regex @"^app\.oauth2\.(as\.)?token\.grant" and OriginalOutcomeResult == "FAILURE")
+| mv-expand Target = OriginalTarget
+| summarize Events = count(), Clients = dcount(tostring(Target.alternateId)), EventTypes = make_set(EventOriginalType),
+            Reasons = make_set(EventOriginalResultDetails), AsOrg = take_any(SecurityContextAsOrg)
+            by SrcIpAddr, Bin = bin(TimeGenerated, 10m)
+| where Clients >= 5 or Events >= 20
+| order by Clients desc

@@ -1,0 +1,33 @@
+title: O-UNC-103 Okta User Created With Disposable or Probe-Style Email
+id: 30204dd7-dadf-4097-ae18-3706761ade45
+status: experimental
+description: |
+    Flags new Okta users whose login or email uses the mail.tm disposable mail
+    service, or a probe-style local part (zzz..., i<digits>, ...pentest...).
+    Okta reported the O-UNC-103 agent signing up test accounts this way before
+    probing OAuth flows. Self-service registration has to be on for this to happen.
+    The local-part patterns on their own are noisy; the domain match is the strong part.
+references:
+    - https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/
+author: o-unc-103-detection contributors
+date: 2026-12-18
+tags:
+    - attack.persistence
+    - attack.t1136.003
+    - attack.resource-development
+    - attack.t1585
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection_event:
+        eventtype: user.lifecycle.create
+    selection_disposable:
+        target.alternateid|endswith: '@mail.tm'
+    selection_probe:
+        target.alternateid|re: '(?i)^(zzz[^@]*|i[0-9]+|[^@]*pentest[^@]*)@'
+    condition: selection_event and (selection_disposable or selection_probe)
+falsepositives:
+    - Real people who sign up with a disposable address on a public-facing app (common on consumer CIAM tenants)
+    - Internal QA or red team accounts that use pentest in the name
+level: medium

@@ -1,0 +1,59 @@
+# pySigma processing pipeline: maps the lowercase Sigma field names used by the
+# Okta rules (SigmaHQ convention) to what the Splunk Add-on for Okta Identity
+# Cloud extracts from sourcetype OktaIM2:log, and the Auth0 rule fields to the
+# data.* layout the Auth0 Splunk app uses.
+#
+# Use:  sigma convert -t splunk -p pipelines/splunk_okta_auth0.yml rules/sigma/okta_*.yml
+#
+# Splunk has a built-in field called eventtype (Splunk event types). Without
+# this mapping an Okta rule searching eventtype="..." looks at the wrong field
+# and finds nothing. That is the main reason this file exists.
+#
+# The add-on extracts the target list as multivalue fields named
+# target{}.alternateId and target{}.displayName. pySigma's Splunk backend won't
+# put a field name with braces into a regex match, so the rules use the names
+# target_alternateId / target_displayName and the postprocessing step at the
+# bottom wraps every Okta query in a search that renames the brace fields
+# first. The output is a complete search you can paste as is.
+name: o-unc-103 Splunk field mapping for Okta and Auth0
+priority: 20
+transformations:
+  - id: okta_fields
+    type: field_name_mapping
+    mapping:
+      eventtype: eventType
+      outcome.result: outcome.result
+      outcome.reason: outcome.reason
+      target.alternateid: target_alternateId
+      target.displayname: target_displayName
+      actor.alternateid: actor.alternateId
+      client.ipaddress: client.ipAddress
+      client.useragent.os: client.userAgent.os
+      securitycontext.asnumber: securityContext.asNumber
+      authenticationcontext.externalsessionid: authenticationContext.externalSessionId
+      debugcontext.debugdata.initiationtype: debugContext.debugData.initiationType
+    rule_conditions:
+      - type: logsource
+        product: okta
+  - id: auth0_fields
+    type: field_name_mapping
+    mapping:
+      type: data.type
+      user_name: data.user_name
+      ip: data.ip
+      client_id: data.client_id
+      details.request.method: data.details.request.method
+      details.request.path: data.details.request.path
+    rule_conditions:
+      - type: logsource
+        product: auth0
+postprocessing:
+  # Okta rules only. Wraps the converted query so it starts from the Okta
+  # sourcetype and renames the multivalue target fields before matching.
+  # Change index=okta to your index.
+  - id: okta_wrap
+    type: simple_template
+    template: 'index=okta sourcetype="OktaIM2:log" | rename "target{{}}.alternateId" AS target_alternateId, "target{{}}.displayName" AS target_displayName | search {query}'
+    rule_conditions:
+      - type: logsource
+        product: okta

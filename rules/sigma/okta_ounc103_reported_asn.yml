@@ -1,0 +1,29 @@
+title: O-UNC-103 Okta Activity From ASN Named in the Advisory
+id: 7e3ddea7-42fc-4ac6-b5cd-983762985720
+status: experimental
+description: |
+    Any Okta System Log event whose source ASN is AS152194 (CTG Server Limited) or
+    AS47583 (Hostinger Operations UAB). Okta named both as sources of O-UNC-103
+    activity. Both are hosting providers, so people on commercial VPNs can show up
+    here too. Read it as a pivot: pull every event from the same IP.
+references:
+    - https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/
+author: o-unc-103-detection contributors
+date: 2026-12-18
+tags:
+    - attack.initial-access
+    - attack.t1078.004
+    - attack.resource-development
+    - attack.t1583.003
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        securitycontext.asnumber:
+            - 152194
+            - 47583
+    condition: selection
+falsepositives:
+    - Staff or customers using a commercial VPN or VPS hosted on these networks
+level: medium

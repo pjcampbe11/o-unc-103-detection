@@ -1,0 +1,32 @@
+title: O-UNC-103 Auth0 Management API Creates User or Changes Password or MFA
+id: 82335a1f-c9bd-4413-972f-d428c2b02389
+status: experimental
+description: |
+    Successful Management API write (sapi) that creates a user, or changes a
+    user's password or MFA enrollments. Okta reported O-UNC-103 creating users
+    and resetting passwords and MFA through the API. Request path field names
+    follow the Auth0 log schema (details.request.*); confirm them in your data.
+references:
+    - https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/
+author: o-unc-103-detection contributors
+date: 2026-12-18
+tags:
+    - attack.persistence
+    - attack.t1136.003
+    - attack.t1098
+    - attack.t1556.006
+logsource:
+    product: auth0
+    service: auth0
+detection:
+    selection_type:
+        type: sapi
+    selection_create:
+        details.request.method: post
+        details.request.path: '/api/v2/users'
+    selection_change:
+        details.request.path|re: '(?i)^/api/v2/(users/[^/]+/(multifactor|authentication-methods|authenticators|recovery-code-regeneration)|tickets/password-change|guardian/enrollments)'
+    condition: selection_type and (selection_create or selection_change)
+falsepositives:
+    - Admin tooling and user provisioning pipelines
+level: medium

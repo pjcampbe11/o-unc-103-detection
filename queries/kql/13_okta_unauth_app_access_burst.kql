@@ -1,0 +1,9 @@
+// O-UNC-103: one user trying 10+ apps they are not assigned to within a minute (machine-speed app-not-assigned failures).
+// Platform : Microsoft Sentinel, OktaSystemLogs
+OktaSystemLogs
+| where EventOriginalType == "app.generic.unauth_app_access_attempt"
+| mv-apply T = OriginalTarget on (where tostring(T.type) == "AppInstance" | extend App = tostring(T.displayName))
+| summarize Apps = dcount(App), AppList = make_set(App, 50), Events = count(), Ips = make_set(SrcIpAddr),
+            AsOrg = make_set(SecurityContextAsOrg) by ActorUsername, Bin = bin(TimeGenerated, 1m)
+| where Apps >= 10
+| order by Apps desc

@@ -1,0 +1,24 @@
+`comment("O-UNC-103 triage: sort every Okta event from the last 7 days into the stages Okta described, per source IP.
+ Stages: signup (test accounts), probe (OAuth/redirect/scope failures), secret (client secret reads, API token creation),
+ access (sessions, SSO, unauthorized app attempts), change (user creation, resets, app assignment).
+ An IP that shows three or more stages, or any IP in AS152194/AS47583 with two or more, is worth a human.
+ Change index=okta to wherever your Okta System Log lands.")`
+index=okta sourcetype="OktaIM2:log" earliest=-7d
+| eval stage=case(
+    eventType="user.lifecycle.create" AND match(mvjoin('target{}.alternateId'," "), "(?i)@mail\.tm\b|(^|\s)(zzz[^@\s]*|i[0-9]+|[^@\s]*pentest[^@\s]*)@"), "signup",
+    eventType="app.oauth2.token.grant" AND 'outcome.reason'="mismatched_redirect_uri", "probe",
+    eventType="app.oauth2.as.authorize.scope_denied", "probe",
+    match(eventType, "^app\.oauth2\.(as\.)?token\.") AND 'outcome.result'="FAILURE", "probe",
+    eventType="app.oauth2.client.read_client_secret" OR eventType="system.api_token.create", "secret",
+    eventType="app.generic.unauth_app_access_attempt" OR eventType="user.session.start" OR eventType="user.authentication.sso", "access",
+    eventType="user.lifecycle.create" OR eventType="application.user_membership.add" OR match(eventType, "^user\.mfa\.factor\.(reset_all|deactivate)$") OR eventType="user.account.reset_password", "change",
+    true(), null())
+| where isnotnull(stage)
+| eval asn='securityContext.asNumber', reported_asn=if(asn IN ("152194","47583"), "yes", "no")
+| stats dc(stage) AS stages values(stage) AS stage_list values(eventType) AS event_types
+        dc(actor.alternateId) AS actors values(actor.alternateId) AS actor_list
+        values(securityContext.asOrg) AS as_org max(reported_asn) AS reported_asn
+        count min(_time) AS first max(_time) AS last BY client.ipAddress
+| where stages>=3 OR (reported_asn="yes" AND stages>=2)
+| convert ctime(first) ctime(last)
+| sort - stages - count

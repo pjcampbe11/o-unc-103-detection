@@ -1,0 +1,7 @@
+`comment("O-UNC-103: anything in Okta from AS152194 (CTG Server Limited) or AS47583 (Hostinger Operations UAB).
+ Hosting ASNs: expect a few VPN users. Pivot on the IPs, not the ASN.")`
+index=okta sourcetype="OktaIM2:log" (securityContext.asNumber=152194 OR securityContext.asNumber=47583)
+| stats count values(eventType) AS events dc(actor.alternateId) AS actors values(actor.alternateId) AS actor_list
+        values(outcome.result) AS results min(_time) AS first max(_time) AS last BY client.ipAddress securityContext.asNumber securityContext.asOrg
+| convert ctime(first) ctime(last)
+| sort - count

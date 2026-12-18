@@ -1,0 +1,7 @@
+`comment("O-UNC-103: users added to VPN, cloud console, source/CI or data apps. Flags assignments made by an API token or from a hosting ASN.")`
+index=okta sourcetype="OktaIM2:log" eventType="application.user_membership.add"
+| eval app=mvindex('target{}.displayName', mvfind('target{}.type', "^AppInstance$")), user=mvindex('target{}.alternateId', mvfind('target{}.type', "^User$"))
+| where match(app, "(?i)(vpn|globalprotect|anyconnect|pulse|ivanti|forti|zscaler|netskope|openvpn|wireguard|aws|azure|google cloud|github|gitlab|jenkins|snowflake|databricks)")
+| eval by_api_token=if(isnotnull('transaction.detail.requestApiTokenId'), "yes", "no"), reported_asn=if('securityContext.asNumber' IN ("152194","47583"), "yes", "no")
+| table _time app user actor.alternateId by_api_token client.ipAddress securityContext.asOrg reported_asn
+| sort - _time
